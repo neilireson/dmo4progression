@@ -15,13 +15,16 @@ load_dotenv()
 
 @dataclass
 class ExperimentConfig:
-    # Experiment metadata & paths
+    # Random number state - first so easy to change
+    random_state: int = 42
+
+    # Paths and data version
     experiment_name: str = "default_experiment"
     base_output_dir: str = "../output"
     data_version: str = os.getenv('DATA_VERSION', 'V1.0.0')
     base_data_dir: str = os.getenv('DATA_DIR', '../Dataset/')
 
-    # Progression & grouping parameters
+    # Progression and EDSS groups
     progression_select: str = 'first'
     scoring: str = 'recall_macro'
     edss_group_scores: dict = field(default_factory=lambda: {
@@ -34,14 +37,14 @@ class ExperimentConfig:
     min_progression_points: int = 2
     data_row_type: str = 'participant'
 
-    # Feature & model selection
+    # Features and model selection
     drop_DMO_features: bool = False
     drop_non_DMO_features: bool = False
     drop_features_as_predictors: list = field(default_factory=lambda: ['edfscr1l'])
     model_names_ordered: list = field(default_factory=lambda: ['SVM', 'MLP', 'KNN', 'LR', 'DT', 'RF', 'XGB'])
     model_types: list = field(default_factory=lambda: ['SVM', 'KNN', 'LR', 'DT', 'RF', 'XGB', 'MLP'])
 
-    # cross-validation and feature selection
+    # Cross-validation and feature selection
     n_splits: int = 5
     n_repeats: int = 20
     feature_selection_type: str = 'sfs2'
@@ -62,9 +65,8 @@ class ExperimentConfig:
     sfs2_repeats: int = 5
     sfs2_max_k: int = 10
 
-    # HPT & miscellaneous
+    # Hyperparameter tuning
     do_data_sampling: bool = False
-    random_state: int = 42
     do_hpt: bool = False
     model_hpt_type: dict = field(default_factory=lambda: {
         'SVM': 'grid', 'MLP': 'bayes', 'KNN': 'grid',
@@ -74,7 +76,7 @@ class ExperimentConfig:
     hpt_n_iter: int = 20
     hpt_verbose: int = 0
 
-    # Visualization flags (set False so plt.show() doesn't block execution)
+    # Visualization flags (False because plt.show() blocks code until you close the window)
     show_plots: bool = False
     show_data_distributions: bool = False
     show_feature_analysis: bool = False
@@ -92,7 +94,7 @@ class ExperimentConfig:
         self.config_path = Path(f"../config/{self.data_version}")
         self.edss_group_names = list(self.edss_group_scores.keys())
 
-        # Dedicated output directory for each experiment
+        # Make output directory for each experiment
         self.output_dir = Path(self.base_output_dir) / self.experiment_name
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.fig_save_dir = str(self.output_dir) + "/"
@@ -121,12 +123,12 @@ class ExperimentConfig:
     def from_json(cls, json_path: Path):
         with open(json_path, 'r') as f:
             overrides = json.load(f)
-        # Default experiment_name to the JSON filename (without .json) if not specified inside the file
+        # Default experiment name if not specified inside the file
         overrides.setdefault('experiment_name', json_path.stem)
         return cls(**overrides)
 
     def save_to_output(self):
-        # Saves the exact configuration used into the experiment's output folder
+        # Saves the configuration into the experiment output folder
         serializable_dict = {k: str(v) if isinstance(v, Path) else v for k, v in asdict(self).items()}
         with open(self.output_dir / "experiment_config.json", "w") as f:
             json.dump(serializable_dict, f, indent=4)
