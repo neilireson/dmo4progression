@@ -17,6 +17,8 @@ python -m venv "$VENV_HOME/dmo4progression"
 source "$VENV_HOME/dmo4progression/bin/activate"
 python --version
 which python
+# show additionally exposes packages installed alongside the Python interpreter.
+python -m pip list
 
 cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
 cd /mnt/parscratch/users/$USER/dmo4progression
