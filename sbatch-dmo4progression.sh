@@ -7,8 +7,8 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --mail-user=n.ireson@sheffield.ac.uk
-#SBATCH -o dmo4progression.out
-
+#SBATCH --output=dmo4progression-%x.%j.out
+#SBATCH --error=dmo4progression-%x.%j.err
 module load Python/3.14.2-GCCcore-15.2.0
 
 mkdir -p /mnt/parscratch/users/$USER/
