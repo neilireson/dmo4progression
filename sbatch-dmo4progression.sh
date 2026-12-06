@@ -6,7 +6,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=16G
+#SBATCH --mem=32G
 #SBATCH --mail-user=n.ireson@sheffield.ac.uk
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
