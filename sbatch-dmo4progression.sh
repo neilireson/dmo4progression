@@ -17,12 +17,14 @@ python -m venv "$VENV_HOME/dmo4progression"
 source "$VENV_HOME/dmo4progression/bin/activate"
 python --version
 which python
+pip install --upgrade pip
 # show additionally exposes packages installed alongside the Python interpreter.
 python -m pip list
 
 cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
 cd /mnt/parscratch/users/$USER/dmo4progression
-python -m pip install -r requirements.txt
+# python -m pip install -r requirements.txt
+cat requirements.txt | grep -Eo '(^[^#]+)' | xargs -n 1 pip install
 
 # Run the Python script using srun, which can leverage MPI
 cd src
