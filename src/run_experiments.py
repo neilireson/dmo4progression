@@ -24,8 +24,9 @@ def main():
 
         try:
             cfg = ExperimentConfig.from_json(config_file)
-            cfg.save_to_output()  # Saves config to ../output/<experiment_name>/ - should be G0, G1, etc. but can be renamed in the json file
             run_experiment(cfg)
+            # Saves config to ../output/<experiment_name>/ only if experiment runs without exception
+            cfg.save_to_output()
             print(f"Completed: {cfg.experiment_name} -> Saved to {cfg.output_dir}")
         except Exception as e:
             print(f"FAILED: {config_file.name} with error: {e}")
