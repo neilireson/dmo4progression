@@ -4,8 +4,9 @@
 #SBATCH --job-name=dmo4progression
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
-#SBATCH --ntasks=16
-#SBATCH --cpus-per-task=1
+#SBATCH --ntasks=1
+#SBATCH --cpus-per-task=16
+#SBATCH --mem=16G
 #SBATCH --mail-user=n.ireson@sheffield.ac.uk
 #SBATCH --output=%x-%j.out
 #SBATCH --error=%x-%j.err
