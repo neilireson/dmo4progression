@@ -1,14 +1,14 @@
 #!/bin/bash
 
 #SBATCH --time=96:00:00
-#SBATCH --job-name=aws_sync
+#SBATCH --job-name=dmo4progression
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --mail-user=n.ireson@sheffield.ac.uk
-#SBATCH --output=dmo4progression-%x.%j.out
-#SBATCH --error=dmo4progression-%x.%j.err
+#SBATCH --output=%x-%j.out
+#SBATCH --error=%x-%j.err
 module load Python/3.14.2-GCCcore-15.2.0
 
 mkdir -p /mnt/parscratch/users/$USER/
