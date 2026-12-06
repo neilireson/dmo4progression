@@ -1,18 +1,13 @@
 #!/bin/bash
 
 #SBATCH --time=96:00:00
-
 #SBATCH --job-name=aws_sync
-
 #SBATCH --nodes=1
-
 #SBATCH --ntasks-per-node=1
-
 #SBATCH --ntasks=1
-
 #SBATCH --cpus-per-task=1
-
 #SBATCH --mail-user=n.ireson@sheffield.ac.uk
+#SBATCH -o dmo4progression.out
 
 module load Python/3.14.2-GCCcore-15.2.0
 
