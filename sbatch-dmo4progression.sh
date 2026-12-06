@@ -15,6 +15,8 @@ mkdir -p /mnt/parscratch/users/$USER/
 export VENV_HOME="/mnt/parscratch/users/$USER/.venvs"
 python -m venv "$VENV_HOME/dmo4progression"
 source "$VENV_HOME/dmo4progression/bin/activate"
+python --version
+which python
 
 cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
 cd /mnt/parscratch/users/$USER/dmo4progression
