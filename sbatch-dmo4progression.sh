@@ -27,4 +27,5 @@ python -m pip install -r requirements.txt
 
 # Run the Python script using srun, which can leverage MPI
 cd src
+echo 'DATA_DIR="/users/$USER/data/dmos/Dataset"' > .env
 srun python run_experiments.py
