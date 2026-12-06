@@ -13,7 +13,7 @@ module load Python/3.14.2-GCCcore-15.2.0
 
 mkdir -p /mnt/parscratch/users/$USER/
 export VENV_HOME="/mnt/parscratch/users/$USER/.venvs"
-python -m venv --system-site-packages "$VENV_HOME/dmo4progression"
+python -m venv "$VENV_HOME/dmo4progression"
 source "$VENV_HOME/dmo4progression/bin/activate"
 
 cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
