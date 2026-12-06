@@ -45,8 +45,8 @@ class ExperimentConfig:
     model_types: list = field(default_factory=lambda: ['SVM', 'KNN', 'LR', 'DT', 'RF', 'XGB', 'MLP'])
 
     # Cross-validation and feature selection
-    n_splits: int = 2 # prod=5, test=2
-    n_repeats: int = 2 # prod=20, test=2
+    n_splits: int = 5 # prod=5, test=2
+    n_repeats: int = 20 # prod=20, test=2
     feature_selection_type: str = 'sfs2'
     fs_n_jobs: int = -2
     mi_threshold: float = 0.0
@@ -61,8 +61,8 @@ class ExperimentConfig:
     sfs_hpt_n_jobs: int = 5
     sfs_hpt_n_repeats: int = 1
     sfs2_verbose: int = 0
-    sfs2_restarts: int = 2 # prod=20, test=2
-    sfs2_repeats: int = 2 # prod=5, test=2
+    sfs2_restarts: int = 20 # prod=20, test=2
+    sfs2_repeats: int = 5 # prod=5, test=2
     sfs2_max_k: int = 10
 
     # Hyperparameter tuning
