@@ -11,22 +11,21 @@
 #SBATCH --error=%x-%j.err
 module load Python/3.14.2-GCCcore-15.2.0
 
-mkdir -p /mnt/parscratch/users/$USER/
 export VENV_HOME="/mnt/parscratch/users/$USER/.venvs"
-python -m venv "$VENV_HOME/dmo4progression"
+
+# You need to do the following prior to the first time you run the code
+#mkdir -p /mnt/parscratch/users/$USER/
+#python -m venv "$VENV_HOME/dmo4progression"
+#source "$VENV_HOME/dmo4progression/bin/activate"
+#python --version
+#which python
+#pip install --upgrade pip
+#python -m pip list
+#cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
+#python -m pip install -r requirements.txt
+
 source "$VENV_HOME/dmo4progression/bin/activate"
-python --version
-which python
-pip install --upgrade pip
-# show additionally exposes packages installed alongside the Python interpreter.
-python -m pip list
 
-cp -r /users/$USER/dmo4progression /mnt/parscratch/users/$USER/
-cd /mnt/parscratch/users/$USER/dmo4progression
-# python -m pip install -r requirements.txt
-cat requirements.txt | grep -Eo '(^[^#]+)' | xargs -n 1 pip install
-
-# Run the Python script using srun, which can leverage MPI
-cd src
+cd /mnt/parscratch/users/$USER/dmo4progression/src
 echo 'DATA_DIR="/users/${USER}/data/dmos/Dataset"' > .env
 python run_experiments.py
