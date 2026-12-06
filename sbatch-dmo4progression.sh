@@ -29,4 +29,4 @@ cat requirements.txt | grep -Eo '(^[^#]+)' | xargs -n 1 pip install
 # Run the Python script using srun, which can leverage MPI
 cd src
 echo 'DATA_DIR="/users/${USER}/data/dmos/Dataset"' > .env
-srun python run_experiments.py
+python run_experiments.py
