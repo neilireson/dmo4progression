@@ -4,6 +4,7 @@ import random
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from dotenv import load_dotenv
+from _hash_utils import get_hash
 
 load_dotenv()
 
@@ -18,11 +19,10 @@ class ExperimentConfig:
     # Random number state - first so easy to change
     random_state: int = 42
 
-    # Paths and data version
-    experiment_name: str = "default_experiment"
-    base_output_dir: str = "../output"
+    experiment_name: str = ''
+
+    # Data version
     data_version: str = os.getenv('DATA_VERSION', 'V1.0.0')
-    base_data_dir: str = os.getenv('DATA_DIR', '../Dataset/')
 
     # Progression and EDSS groups
     progression_select: str = 'first'
@@ -45,8 +45,8 @@ class ExperimentConfig:
     model_types: list = field(default_factory=lambda: ['SVM', 'KNN', 'LR', 'DT', 'RF', 'XGB', 'MLP'])
 
     # Cross-validation and feature selection
-    n_splits: int = 5
-    n_repeats: int = 20
+    n_splits: int = 2 # prod=5, test=2
+    n_repeats: int = 2 # prod=20, test=2
     feature_selection_type: str = 'sfs2'
     fs_n_jobs: int = -2
     mi_threshold: float = 0.0
@@ -61,13 +61,13 @@ class ExperimentConfig:
     sfs_hpt_n_jobs: int = 5
     sfs_hpt_n_repeats: int = 1
     sfs2_verbose: int = 0
-    sfs2_restarts: int = 20
-    sfs2_repeats: int = 5
+    sfs2_restarts: int = 2 # prod=20, test=2
+    sfs2_repeats: int = 2 # prod=5, test=2
     sfs2_max_k: int = 10
 
     # Hyperparameter tuning
     do_data_sampling: bool = False
-    do_hpt: bool = False
+    do_hpt: bool = True # prod=True, test=False
     model_hpt_type: dict = field(default_factory=lambda: {
         'SVM': 'grid', 'MLP': 'bayes', 'KNN': 'grid',
         'LR': 'grid', 'DT': 'grid', 'RF': 'grid', 'XGB': 'bayes'
@@ -89,15 +89,16 @@ class ExperimentConfig:
     show_redundant_features: bool = False
 
     def __post_init__(self):
+        # Make output directory for each experiment
+        self.output_dir = Path(os.getenv('OUTPUT_DIR', '../output/')) / self.get_experiment_name()
+        self.output_dir.mkdir(parents=True, exist_ok=False)
+        self.fig_save_dir = str(self.output_dir) + "/"
+
         random.seed(self.random_state)
+        self.base_data_dir: str = os.getenv('DATA_DIR', '../Dataset/')
         self.data_dir = f"{self.base_data_dir}/{self.data_version}/"
         self.config_path = Path(f"../config/{self.data_version}")
         self.edss_group_names = list(self.edss_group_scores.keys())
-
-        # Make output directory for each experiment
-        self.output_dir = Path(self.base_output_dir) / self.experiment_name
-        self.output_dir.mkdir(parents=True, exist_ok=True)
-        self.fig_save_dir = str(self.output_dir) + "/"
 
         if self.data_version == 'V7.3':
             self.data_file = 'MS_dataset_v.7.3.csv'
@@ -116,6 +117,10 @@ class ExperimentConfig:
         else:
             raise ValueError(f'Data version not supported: {self.data_version}')
 
+
+    def get_experiment_name(self):
+        return self.experiment_name if bool(self.experiment_name) else get_hash(self).decode("utf-8")
+
     def min_increase_for_progression(self, edss_score):
         return 1.0 if edss_score <= 5.5 else 0.5
 
@@ -123,7 +128,7 @@ class ExperimentConfig:
     def from_json(cls, json_path: Path):
         with open(json_path, 'r') as f:
             overrides = json.load(f)
-        # Default experiment name if not specified inside the file
+        # Experiment name defaults to JSON file name, if not specified inside the file
         overrides.setdefault('experiment_name', json_path.stem)
         return cls(**overrides)
 
