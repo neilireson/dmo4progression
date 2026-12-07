@@ -1347,6 +1347,14 @@ def run_experiment(cfg: ExperimentConfig):
         print(df_rankings)
         df_rankings.to_csv(f"{cfg.fig_save_dir}all_model_feature_rankings_{cfg.edss_group_type}.csv")
 
+    selected_features = pd.DataFrame(columns=X_data.columns.values)
+    for model_type in cfg.model_types:
+        values = {}
+        for value in get_x_data(model_type).columns.values:
+            values[value] = 1
+        selected_features.loc[model_type] = values
+    selected_features.to_csv(f"{cfg.fig_save_dir}all_model_selected_features_{cfg.edss_group_type}.csv")
+
     # 5. Hyperparameter Tuning
     def do_search(model_type, replace_model=True):
         search_type = cfg.model_hpt_type[model_type]
