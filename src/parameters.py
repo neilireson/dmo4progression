@@ -4,7 +4,7 @@ import random
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 from dotenv import load_dotenv
-from _hash_utils import get_hash
+from hash_utils import get_hash
 
 load_dotenv()
 

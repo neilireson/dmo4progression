@@ -1,6 +1,6 @@
 """
 Generate stable hashes for Python data objects.
-Contains no business logic.
+Originally from: https://death.andgravity.com/stable-hashing (No licence)
 
 The hashes should be stable across interpreter implementations and versions.
 
@@ -21,18 +21,19 @@ from collections.abc import Collection
 from typing import Any
 from typing import Dict
 
-
+# The class can include the following variable defining a list of excluded variables:
+# e.g. _hash_exclude_ = ('id', 'name')
 _EXCLUDE = '_hash_exclude_'
 
 
 def get_hash(thing: object) -> bytes:
-    return hashlib.md5(_json_dumps(thing).encode('utf-8')).digest()
+    return hashlib.md5(json_dumps(thing).encode('utf-8')).digest()
 
 
-def _json_dumps(thing: object) -> str:
+def json_dumps(thing: object) -> str:
     return json.dumps(
         thing,
-        default=_json_default,
+        default=json_default,
         # force formatting-related options to known values
         ensure_ascii=False,
         sort_keys=True,
@@ -41,9 +42,9 @@ def _json_dumps(thing: object) -> str:
     )
 
 
-def _json_default(thing: object) -> Any:
+def json_default(thing: object) -> Any:
     try:
-        return _dataclass_dict(thing)
+        return dataclass_dict(thing)
     except TypeError:
         pass
     if isinstance(thing, datetime.datetime):
@@ -51,7 +52,7 @@ def _json_default(thing: object) -> Any:
     raise TypeError(f"Object of type {type(thing).__name__} is not JSON serializable")
 
 
-def _dataclass_dict(thing: object) -> Dict[str, Any]:
+def dataclass_dict(thing: object) -> Dict[str, Any]:
     # we could have used dataclasses.asdict()
     # with a dict_factory that drops empty values,
     # but asdict() is recursive and we need to intercept and check
