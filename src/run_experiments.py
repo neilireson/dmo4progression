@@ -3,12 +3,9 @@ import matplotlib
 matplotlib.use('Agg')
 
 import traceback
-from pathlib import Path
 from parameters import ExperimentConfig
 from data_preprocessing_and_analysis import run_experiment
-import re
-
-
+from file_utils import get_named_files
 
 
 """
@@ -18,27 +15,9 @@ This is a simple way to set up and run experiments with changes to two variables
 The name format of the experiment configuration files are SEED_G[0-3].json.
 """
 
-def get_config_files():
-    experiments_dir = Path("../experiments")
-    config_files = sorted(experiments_dir.glob("*.json"))
-
-    if not config_files:
-        print(f"No .json config files found in {experiments_dir.resolve()}")
-        return
-
-    # check all the files have the expected format
-    pattern = re.compile("^[0-9]+_G[0-3].json$")
-    unmatched_config_files = [config_file.name for config_file in config_files if not pattern.match(config_file.name)]
-    if len(unmatched_config_files) > 0:
-        print(f"Found {len(unmatched_config_files)} unmatching config file names: {unmatched_config_files}")
-        return
-
-    print(f"Found {len(config_files)} experiment configurations.")
-    return config_files
-
 
 def main():
-    config_files = get_config_files()
+    config_files = get_named_files("../experiments", "*.json", "^[0-9]+_G[0-3].json$")
     if not config_files:
         return
 
