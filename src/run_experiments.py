@@ -32,6 +32,7 @@ def main():
             # Saves config to ../output/<experiment_name>/ only if experiment runs without exception
             cfg.save_to_output()
             print(f"Completed: {cfg.experiment_name} -> Saved to {cfg.output_dir}")
+            return
         except Exception as e:
             print(f"FAILED: {config_file.name} with error: {e}")
             traceback.print_exc()

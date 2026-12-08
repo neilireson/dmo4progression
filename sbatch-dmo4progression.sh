@@ -1,6 +1,6 @@
 #!/bin/bash
 
-#SBATCH --time=96:00:00
+#SBATCH --time=8:00:00
 #SBATCH --job-name=dmo4progression
 #SBATCH --nodes=1
 #SBATCH --ntasks-per-node=1
