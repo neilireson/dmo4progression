@@ -1,5 +1,7 @@
+import matplotlib.pyplot as plt
 import pandas as pd
 import re
+import seaborn as sns
 from file_utils import get_named_files
 
 dirname_regex = re.compile("^([0-9]+)_(G[0-3])$")
@@ -70,12 +72,15 @@ def output_selected_features2(seed_bins, best_ml):
                 sf.drop(unused_cols, axis=1, inplace=True)
                 print(sf)
 
-                if (best_ml[group] == ml_type):
-                    best_ml_fs[group] = sf
+                if ml_type in best_ml[group]:
+                    index = best_ml[group].index(ml_type)
+                    if group not in best_ml_fs:
+                        best_ml_fs[group] = [None] * len(best_ml[group])
+                    best_ml_fs[group][index] = sf
 
         return best_ml_fs
 
-def output_test_results(seed_bins):
+def output_test_results(seed_bins, top_n):
     tr_sum = {}
     for seed, dirs in seed_bins.items():
         # for each group for each ML method output selected features
@@ -95,7 +100,7 @@ def output_test_results(seed_bins):
             print('\n' + group)
             tr = tr.div(len(seed_bins))
             tr = tr.sort_values(by=["recall_macro_mean"], ascending=False)
-            best_ml[group] = tr.index[0]
+            best_ml[group] = [tr.index[i] for i in range(top_n)]
             print(tr)
 
     return best_ml
@@ -144,23 +149,33 @@ def main():
 
     print(f"Found {len(seed_bins)} seeds, with all result files")
 
-    best_ml = output_test_results(seed_bins)
-    print(best_ml)
+    top_n = 3
+    best_ml = output_test_results(seed_bins, top_n)
+    print(f"Top {top_n} ML methods for each group: {best_ml}")
     print('\n')
 
     best_ml_fs = output_selected_features2(seed_bins, best_ml)
     with pd.option_context('display.max_rows', None, 'display.max_columns', None, 'display.width', 1000):
         best_group_ml = None
         for group, best_fs in best_ml_fs.items():
-            best_fs.rename(index={best_fs.index[0]: group + " " + best_fs.index[0]}, inplace=True)
-            if best_group_ml is None:
-                best_group_ml = best_fs
-            else:
-                best_group_ml = pd.concat([best_group_ml, best_fs])
-        best_group_ml = best_group_ml.fillna(0).astype(int).sort_index()
-
+            for fs in best_fs:
+                fs.rename(index={fs.index[0]: group + " " + fs.index[0]}, inplace=True)
+                if best_group_ml is None:
+                    best_group_ml = fs
+                else:
+                    best_group_ml = pd.concat([best_group_ml, fs])
+        best_group_ml = best_group_ml.fillna(0).astype(int)
+        best_group_ml = best_group_ml.transpose().sort_index()
         print('\n')
         print(best_group_ml)
+
+        plt.figure(figsize=(7, 7))
+        plt.subplots_adjust(left=0.25) # make room for x-tick labels
+
+        ax = plt.subplot()
+
+        sns.heatmap(best_group_ml, fmt='', cmap='Blues', ax=ax, cbar=False, annot_kws={"size": 14})
+        plt.show()
 
 
 if __name__ == "__main__":
