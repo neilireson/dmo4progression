@@ -3,45 +3,31 @@ import pandas as pd
 import re
 import seaborn as sns
 from file_utils import get_named_files
+from collections import OrderedDict
 
 dirname_regex = re.compile("^([0-9]+)_(G[0-3])$")
 
-
-def output_selected_features(seed_bins):
-    sf_sum = {}
-    for seed, dirs in seed_bins.items():
-        # for each group for each ML method output selected features
-        for dir in dirs:
-            group = dirname_regex.search(dir.name).group(2)
-            path = dir / ("all_model_selected_features_" + group + ".csv")
-            sf = pd.read_csv(path, index_col=0)
-            sf = sf.fillna(0).astype(int)
-            ml_types = sf.index.to_list()
-            for ml_type in ml_types:
-                sf_ml = sf.loc[[ml_type]]
-                sf_ml.rename(index={ml_type: group}, inplace=True)
-                if ml_type in sf_sum:
-                    if group in sf_sum[ml_type].index:
-                        sf_sum[ml_type] = sf_sum[ml_type].add(sf_ml, fill_value=0).astype(int)
-                    else:
-                        sf_sum[ml_type] = pd.concat([sf_sum[ml_type], sf_ml])
-                else:
-                    sf_sum[ml_type] = sf_ml
-
-    with pd.option_context('display.max_rows', None, 'display.max_columns', None, 'display.width', 1000):
-        for ml_type, sf in sf_sum.items():
-            print(ml_type)
-            # find columns containing all zeros
-            unused_cols = sf.columns[(sf == 0).all(axis=0)].tolist()
-            print('Unused dmos: ', unused_cols)
-            sf.drop(unused_cols, axis=1, inplace=True)
-            print(sf)
+def get_dmo_type(values, dmo_name_index):
+    value = values.iloc[dmo_name_index]
+    if value in ['n_days_w', 'walkdur_all_sum_w', 'wbsteps_all_sum_w']:
+        return 'amount'
+    if value in ['wb_all_sum_w', 'wb_10_sum_w', 'wb_30_sum_w', 'wb_60_sum_w', 'wbdur_all_p90_w', 'wbdur_all_avg_w']:
+        return 'pattern'
+    if value in ['ws_30_p90_w', 'ws_1030_avg_w', 'ws_10_p90_w',  'ws_30_avg_w', 'strlen_1030_avg_w', 'strlen_30_avg_w']:
+        return 'pace'
+    if value in ['cadence_all_avg_w', 'cadence_30_avg_w', 'cadence_30_p90_w',  'strdur_all_avg_w', 'strdur_30_avg_w']:
+        return 'rhythm'
+    if value in ['wbdur_all_var_w', 'cadence_all_var_w', 'strdur_all_var_w','ws_30_var_w', 'strlen_30_var_w']:
+        return 'variability'
+    # if value in ['age', 'gender', 'time_since_diag', 'time_since_onset']:
+    return 'other'
 
 
-def output_selected_features2(seed_bins, best_ml):
+def output_selected_features(seed_bins, best_ml):
     best_ml_fs = {}
 
-    sf_sum = {}
+    sf_group_ml_sum = {}
+    sf_group_ml = {}
     for seed, dirs in seed_bins.items():
         # for each group for each ML method output selected features
         for dir in dirs:
@@ -52,20 +38,24 @@ def output_selected_features2(seed_bins, best_ml):
             ml_types = sf.index.to_list()
             for ml_type in ml_types:
                 sf_ml = sf.loc[[ml_type]]
-                if ml_type in sf_sum:
-                    if group in sf_sum[ml_type]:
-                        sf_sum[ml_type][group] = sf_sum[ml_type][group].add(sf_ml, fill_value=0).astype(int)
+                if group in sf_group_ml_sum:
+                    if ml_type in sf_group_ml_sum[group]:
+                        sf_group_ml_sum[group][ml_type] = sf_group_ml_sum[group][ml_type].add(sf_ml, fill_value=0).astype(int)
+                        sf_group_ml[group][ml_type] = pd.concat([sf_group_ml[group][ml_type], sf_ml])
                     else:
-                        sf_sum[ml_type][group] = sf_ml
+                        sf_group_ml_sum[group][ml_type] = sf_ml
+                        sf_group_ml[group][ml_type] = sf_ml
                 else:
-                    sf_sum[ml_type] = {}
-                    sf_sum[ml_type][group] = sf_ml
+                    sf_group_ml_sum[group] = {}
+                    sf_group_ml_sum[group][ml_type] = sf_ml
+                    sf_group_ml[group] = {}
+                    sf_group_ml[group][ml_type] = sf_ml
 
     with pd.option_context('display.max_rows', None, 'display.max_columns', None, 'display.width', 1000):
-        for ml_type, sf_groups in sf_sum.items():
-            print('\n' + ml_type)
-            for group, sf in sf_groups.items():
-                print(group)
+        for group, ml_types in sf_group_ml_sum.items():
+            print(group)
+            for ml_type, sf in ml_types.items():
+                print('\n' + ml_type)
                 # find columns containing all zeros
                 unused_cols = sf.columns[(sf == 0).all(axis=0)].tolist()
                 print('Unused dmos: ', unused_cols)
@@ -78,7 +68,63 @@ def output_selected_features2(seed_bins, best_ml):
                         best_ml_fs[group] = [None] * len(best_ml[group])
                     best_ml_fs[group][index] = sf
 
-        return best_ml_fs
+        best_group_ml = None
+        for group, best_fs in best_ml_fs.items():
+            for fs in best_fs:
+                fs.rename(index={fs.index[0]: group + " " + fs.index[0]}, inplace=True)
+                if best_group_ml is None:
+                    best_group_ml = fs
+                else:
+                    best_group_ml = pd.concat([best_group_ml, fs])
+        best_group_ml = best_group_ml.fillna(0).astype(int)
+        best_group_ml = best_group_ml.transpose()
+        # move index to first column
+        best_group_ml = best_group_ml.reset_index()
+        dmo_types = best_group_ml.apply(get_dmo_type, args=tuple([0,]), axis=1)
+        best_group_ml.insert(loc=0, column='dmo_type', value=dmo_types)
+        best_group_ml.set_index(['dmo_type', 'index'], inplace=True)
+        best_group_ml = best_group_ml.sort_index()
+
+        print('\n')
+        print(best_group_ml)
+
+        plt.figure(figsize=(8, 8))
+        plt.subplots_adjust(left=0.35) # make room for x-tick labels
+        plt.rcParams["font.family"] = "Courier"
+
+        ax = plt.subplot()
+
+        # sns.heatmap(best_group_ml, fmt='', cmap='Blues', ax=ax, cbar=False, annot_kws={"size": 14})
+        sns.heatmap(best_group_ml, ax=ax, annot=True, cmap="YlGnBu")
+
+        ylabel_mapping = OrderedDict()
+        dmo_type_width = 0
+        dmo_width = 0
+        for dmo_type, dmo in best_group_ml.index:
+            ylabel_mapping.setdefault(dmo_type, [])
+            ylabel_mapping[dmo_type].append(dmo)
+            if (dmo_type_width < len(dmo_type)):
+                dmo_type_width = len(dmo_type)
+            if (dmo_width < len(dmo)):
+                dmo_width = len(dmo)
+
+        hline = []
+        new_ylabels = []
+        for dmo_type, dmo_list in ylabel_mapping.items():
+            dmo_list[0] = f"{dmo_type:<{dmo_type_width}} - {dmo_list[0]:>{dmo_width}}"
+            new_ylabels.extend(dmo_list)
+
+            if hline:
+                hline.append(len(dmo_list) + hline[-1])
+            else:
+                hline.append(len(dmo_list))
+
+        ax.hlines(hline, xmin=-1, xmax=len(best_group_ml), color="black", linewidth=2)
+        ax.set_yticklabels(new_ylabels)
+
+        plt.show()
+
+
 
 def output_test_results(seed_bins, top_n):
     tr_sum = {}
@@ -104,6 +150,7 @@ def output_test_results(seed_bins, top_n):
             print(tr)
 
     return best_ml
+
 
 def main():
     output_dirs = get_named_files("../output", "*", "^[0-9]+_G[0-3]$")
@@ -154,28 +201,7 @@ def main():
     print(f"Top {top_n} ML methods for each group: {best_ml}")
     print('\n')
 
-    best_ml_fs = output_selected_features2(seed_bins, best_ml)
-    with pd.option_context('display.max_rows', None, 'display.max_columns', None, 'display.width', 1000):
-        best_group_ml = None
-        for group, best_fs in best_ml_fs.items():
-            for fs in best_fs:
-                fs.rename(index={fs.index[0]: group + " " + fs.index[0]}, inplace=True)
-                if best_group_ml is None:
-                    best_group_ml = fs
-                else:
-                    best_group_ml = pd.concat([best_group_ml, fs])
-        best_group_ml = best_group_ml.fillna(0).astype(int)
-        best_group_ml = best_group_ml.transpose().sort_index()
-        print('\n')
-        print(best_group_ml)
-
-        plt.figure(figsize=(7, 7))
-        plt.subplots_adjust(left=0.25) # make room for x-tick labels
-
-        ax = plt.subplot()
-
-        sns.heatmap(best_group_ml, fmt='', cmap='Blues', ax=ax, cbar=False, annot_kws={"size": 14})
-        plt.show()
+    output_selected_features(seed_bins, best_ml)
 
 
 if __name__ == "__main__":
