@@ -27,7 +27,7 @@ _EXCLUDE = '_hash_exclude_'
 
 
 def get_hash(thing: object) -> bytes:
-    return hashlib.md5(json_dumps(thing).encode('utf-8')).digest()
+    return hashlib.blake2s(json_dumps(thing).encode('utf-8')).digest()
 
 
 def json_dumps(thing: object) -> str:
