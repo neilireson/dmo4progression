@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import random
@@ -119,7 +120,8 @@ class ExperimentConfig:
 
 
     def get_experiment_name(self):
-        return self.experiment_name if bool(self.experiment_name) else get_hash(self).decode("utf-8")
+        return self.experiment_name if bool(self.experiment_name) \
+            else base64.urlsafe_b64encode(get_hash(self)).decode('utf-8')
 
     def min_increase_for_progression(self, edss_score):
         return 1.0 if edss_score <= 5.5 else 0.5
